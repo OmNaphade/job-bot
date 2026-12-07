@@ -1,0 +1,87 @@
+name: Sync run log to main
+
+on:
+  workflow_run:
+    workflows: ["Job alert (production)"]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: sync-runlog-pr
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    if: github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Prepare a PR containing only runs.md
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! git fetch origin state; then
+            echo "No state branch exists yet; nothing to sync."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git show origin/state:runs.md > "$RUNNER_TEMP/runs.md" 2>/dev/null; then
+            echo "No runs.md exists on state yet; nothing to sync."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git checkout -B automation/run-log-sync origin/main
+          install -m 0644 "$RUNNER_TEMP/runs.md" runs.md
+          git add -- runs.md
+          # Fail closed if anything besides runs.md is staged.
+          test "$(git diff --cached --name-only)" = "runs.md"
+          if git diff --cached --quiet; then
+            echo "runs.md already matches state."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: sync run log"
+          # Verify the complete PR diff is still restricted to runs.md.
+          test "$(git diff origin/main...HEAD --name-only)" = "runs.md"
+          git push --force origin HEAD:automation/run-log-sync
+
+          if gh pr view automation/run-log-sync --json number >/dev/null 2>&1; then
+            gh pr edit automation/run-log-sync \
+              --title "chore: sync run log" \
+              --body "Updates only runs.md from the state branch. This PR is generated automatically after a production run."
+          else
+            gh pr create \
+              --base main \
+              --head automation/run-log-sync \
+              --title "chore: sync run log" \
+              --body "Updates only runs.md from the state branch. This PR is generated automatically after a production run."
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Run required CI for the bot-created PR
+        if: steps.prepare.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref automation/run-log-sync
+
+      - name: Enable auto-merge
+        if: steps.prepare.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr merge automation/run-log-sync --auto --merge
