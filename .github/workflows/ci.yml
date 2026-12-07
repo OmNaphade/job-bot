@@ -5,6 +5,9 @@ on:
     branches: [develop, main]
   pull_request:
     branches: [develop, main]
+  # The run-log sync workflow dispatches CI for its bot-created PR because
+  # pushes made with GITHUB_TOKEN do not trigger pull_request workflows.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
