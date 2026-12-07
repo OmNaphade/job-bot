@@ -229,3 +229,4 @@
 | 2026-12-06 15:04 IST | [#229](https://github.com/OmNaphade/job-bot/actions/runs/47633399043) | 251s | ok | 6426 | 14 | 14 |  |
 | 2026-12-06 23:52 IST | [#230](https://github.com/OmNaphade/job-bot/actions/runs/47684356913) | 288s | ok | 6384 | 13 | 13 |  |
 | 2026-12-07 06:59 IST | [#231](https://github.com/OmNaphade/job-bot/actions/runs/47729336613) | 0s | quiet hours, skipped | | | | |
+| 2026-12-07 16:04 IST | [#232](https://github.com/OmNaphade/job-bot/actions/runs/47801271710) | 71s | ok, with problems | 6321 | 2 | 2 | failed: linkedin |
