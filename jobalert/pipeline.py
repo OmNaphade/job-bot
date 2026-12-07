@@ -10,6 +10,7 @@ from .config import ROOT, env
 from .filters import JobFilter
 from .models import Job
 from .notify import Telegram, format_summary, source_label
+from .preferences import apply_preferences, process_updates
 from .sources import build_sources
 from .sources.base import Source
 from .store import State
@@ -74,6 +75,17 @@ def in_quiet_hours(now_local: datetime, quiet: dict | None) -> bool:
 
 
 def run(config: dict, *, dry_run: bool = False, only: str | None = None) -> RunResult:
+    state = State(state_path(config))
+    telegram = Telegram(env("TELEGRAM_BOT_TOKEN"), env("TELEGRAM_CHAT_ID"))
+    # Commands are processed even during quiet hours, so changes and their update offset are saved
+    # before the early return. Dry-runs never consume commands or modify persistent state.
+    if not dry_run and telegram.configured:
+        updates = telegram.get_updates(state.telegram_update_offset)
+        if updates is not None:
+            processed = process_updates(config, state, updates, telegram.chat_id, telegram.send_text)
+            if processed:
+                state.save()
+    config = apply_preferences(config, state)
     run_cfg = config["run"]
     notify_cfg = config["notify"]
     now_local = datetime.now(ZoneInfo(notify_cfg.get("timezone", "Asia/Kolkata")))
@@ -83,9 +95,7 @@ def run(config: dict, *, dry_run: bool = False, only: str | None = None) -> RunR
         log.info("quiet hours (%s local): skipping, new jobs go out after", now_local.strftime("%H:%M"))
         return RunResult(quiet=True)
 
-    state = State(state_path(config))
     job_filter = JobFilter(config)
-    telegram = Telegram(env("TELEGRAM_BOT_TOKEN"), env("TELEGRAM_CHAT_ID"))
     if not dry_run and not telegram.configured:
         raise SystemExit("TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID are not set (see .env.example).")
 

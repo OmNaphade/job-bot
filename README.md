@@ -56,6 +56,33 @@ The first real run alerts on your best 10 matches and quietly remembers the rest
 Everything you'd want to change (keywords, exclusions, places, experience cap, sources, quiet hours) is in
 [config.yaml](config.yaml). `--only linkedin` limits a run to one source.
 
+### Change job preferences from Telegram
+
+Message the bot from the same chat configured as `TELEGRAM_CHAT_ID`. Preferences are saved with the bot state and
+survive later runs; malformed commands and messages from other chats cannot change them. The scheduled bot checks
+for commands at the start of each run, so on GitHub Actions a change takes effect on the next scheduled check
+(usually within two hours). Dry-runs do not consume commands.
+
+```text
+/prefs
+/include add "spring boot"
+/exclude remove senior
+/skill add kubernetes
+/location add Bengaluru
+/preferred add Hyderabad
+/company add Atlassian
+/blockedcompany add Staffing Co
+/maxexp 2
+/salary 6
+/maxage 2
+/resetprefs
+```
+
+Use `remove` to delete list entries. `/maxexp off` and `/salary off` disable those limits. `/resetprefs` restores
+all values from `config.yaml`. `/help` lists all
+commands. The location allow-list filters results from sources without a location-specific search; it does not
+rewrite each source's search queries. Use `config.yaml` for source settings and search-query changes.
+
 ## Running it automatically
 
 **GitHub Actions** (nothing needs to stay on): add your `.env` values as repository secrets and run the workflow

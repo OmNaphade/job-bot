@@ -139,6 +139,33 @@ class Telegram:
             payload["reply_markup"] = {"inline_keyboard": buttons}
         return self._post("sendMessage", payload)
 
+    def get_updates(self, offset: int | None = None) -> list[dict] | None:
+        """Fetch pending messages once. None means the API failed; [] means no pending updates."""
+        if not self.configured:
+            return None
+        params: dict = {"timeout": 0, "limit": 100, "allowed_updates": '["message"]'}
+        if offset is not None:
+            params["offset"] = offset
+        try:
+            response = requests.get(_API.format(token=self.token, method="getUpdates"), params=params, timeout=15)
+            if not response.ok:
+                if response.status_code == 409:
+                    log.warning("Telegram getUpdates is unavailable; remove any webhook to enable command polling")
+                    return None
+                log.warning("Telegram getUpdates failed (HTTP %s)", response.status_code)
+                return None
+            payload = response.json()
+        except (requests.RequestException, ValueError) as exc:
+            # Never log exception text: requests includes the URL, which contains the bot token.
+            log.warning("Telegram getUpdates failed (%s)", type(exc).__name__)
+            return None
+        valid_result = isinstance(payload, dict) and payload.get("ok") is True
+        valid_result = valid_result and isinstance(payload.get("result"), list)
+        if not valid_result:
+            log.warning("Telegram returned an invalid getUpdates response")
+            return None
+        return payload["result"]
+
     def send_job(self, job: Job, *, hot: bool = False) -> bool:
         return self.send_text(format_job(job, hot=hot), buttons=[[{"text": "Apply / View ↗", "url": job.link}]])
 
