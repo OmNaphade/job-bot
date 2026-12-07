@@ -27,6 +27,8 @@ class State:
         self.alerted: set[str] = set()
         self.last_fetch: dict[str, str] = {}
         self.stats: dict = {}
+        self.preferences: dict = {}
+        self.telegram_update_offset: int | None = None
         self.initialized = False
         self._load()
 
@@ -37,11 +39,31 @@ class State:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             return  # a corrupt state file behaves like a first run rather than crashing every run
-        self.seen = dict(data.get("seen", {}))
-        self.failures = {k: int(v) for k, v in data.get("failures", {}).items()}
-        self.alerted = set(data.get("alerted", []))
-        self.last_fetch = dict(data.get("last_fetch", {}))
-        self.stats = dict(data.get("stats", {}))
+        if not isinstance(data, dict):
+            return
+        seen = data.get("seen", {})
+        self.seen = (
+            {k: v for k, v in seen.items() if isinstance(k, str) and isinstance(v, str)}
+            if isinstance(seen, dict) else {}
+        )
+        failures = data.get("failures", {})
+        self.failures = {}
+        if isinstance(failures, dict):
+            for key, value in failures.items():
+                if isinstance(key, str):
+                    try:
+                        self.failures[key] = int(value)
+                    except (TypeError, ValueError, OverflowError):
+                        continue
+        alerted = data.get("alerted", [])
+        self.alerted = set(alert for alert in alerted if isinstance(alert, str)) if isinstance(alerted, list) else set()
+        last_fetch = data.get("last_fetch", {})
+        self.last_fetch = ({k: v for k, v in last_fetch.items() if isinstance(k, str) and isinstance(v, str)}
+                           if isinstance(last_fetch, dict) else {})
+        self.stats = data.get("stats", {}) if isinstance(data.get("stats"), dict) else {}
+        self.preferences = data.get("preferences", {}) if isinstance(data.get("preferences"), dict) else {}
+        offset = data.get("telegram_update_offset")
+        self.telegram_update_offset = offset if type(offset) is int and offset >= 0 else None
         self.initialized = bool(data.get("initialized", bool(self.seen)))
 
     def minutes_since_fetch(self, source_name: str) -> float | None:
@@ -71,6 +93,8 @@ class State:
             "alerted": sorted(self.alerted),
             "last_fetch": self.last_fetch,
             "stats": self.stats,
+            "preferences": self.preferences,
+            "telegram_update_offset": self.telegram_update_offset,
             # Changes once a day, so the Actions state branch gets a daily commit even when idle; that
             # repo activity is what stops GitHub from pausing the schedule after 60 quiet days.
             "last_run": datetime.now(UTC).date().isoformat(),

@@ -21,6 +21,7 @@ class FakeTelegram(Telegram):
     def __init__(self, fail=False):
         super().__init__("token", "chat")
         self.messages, self.fail = [], fail
+        self.updates = []
 
     def send_text(self, text, *, buttons=None):
         if self.fail:
@@ -28,13 +29,17 @@ class FakeTelegram(Telegram):
         self.messages.append(text)
         return True
 
+    def get_updates(self, offset=None):
+        updates, self.updates = self.updates, []
+        return updates
+
 
 @pytest.fixture
 def env_setup(monkeypatch, tmp_path):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "chat")
     monkeypatch.setenv("JOBALERT_STATE", str(tmp_path / "state.json"))
-    holder = {"telegram": FakeTelegram(), "sources": []}
+    holder = {"telegram": FakeTelegram(), "sources": [], "state_path": tmp_path / "state.json"}
     monkeypatch.setattr(pipeline, "Telegram", lambda *_: holder["telegram"])
     monkeypatch.setattr(pipeline, "build_sources", lambda _config: holder["sources"])
     return holder
@@ -199,6 +204,21 @@ def test_run_during_quiet_hours_does_nothing(env_setup, monkeypatch):
     assert result.quiet and env_setup["telegram"].messages == []
     # ...but a manual run (or dry-run) ignores quiet hours
     assert not pipeline.run(CONFIG, dry_run=True).quiet
+
+
+def test_preferences_are_saved_even_when_command_arrives_during_quiet_hours(env_setup, monkeypatch):
+    from jobalert.store import State
+
+    env_setup["telegram"].updates = [{
+        "update_id": 7,
+        "message": {"chat": {"id": "chat"}, "text": "/maxexp 2"},
+    }]
+    monkeypatch.setattr(pipeline, "in_quiet_hours", lambda *_: True)
+    result = pipeline.run(CONFIG)
+    saved = State(env_setup["state_path"])
+    assert result.quiet
+    assert saved.preferences["max_experience_years"] == 2
+    assert saved.telegram_update_offset == 8
 
 
 def test_daily_summary_is_sent_once_after_the_summary_hour(env_setup):
