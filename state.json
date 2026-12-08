@@ -32,7 +32,7 @@
 "unstop": "2026-12-07T15:01:11+00:00",
 "weworkremotely": "2026-12-07T15:01:11+00:00"
 },
-"last_run": "2026-12-07",
+"last_run": "2026-12-08",
 "preferences": {},
 "seen": {
 "1198 java angular developer|gofasti|remote": "2026-11-19T14:44:59+00:00",
@@ -3548,5 +3548,5 @@
 "sent": 9,
 "summarized": false
 },
-"telegram_update_offset": 871887044
+"telegram_update_offset": 871887047
 }
