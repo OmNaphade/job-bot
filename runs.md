@@ -238,3 +238,5 @@
 | 2026-12-09 23:19 IST | [#237](https://github.com/OmNaphade/job-bot/actions/runs/48315043037) | 366s | ok | 6483 | 20 | 20 |  |
 | 2026-12-10 09:05 IST | [#238](https://github.com/OmNaphade/job-bot/actions/runs/48465083855) | 193s | ok | 6377 | 11 | 11 |  |
 | 2026-12-10 10:13 IST | [#239](https://github.com/OmNaphade/job-bot/actions/runs/48473549780) | 234s | ok, with problems | 6177 | 7 | 7 | failed: foundit |
+| 2026-12-10 17:22 IST | [#240](https://github.com/OmNaphade/job-bot/actions/runs/48539196853) | 221s | ok, with problems | 6115 | 3 | 3 | failed: foundit |
+| 2026-12-10 17:45 IST | [#241](https://github.com/OmNaphade/job-bot/actions/runs/48543661357) | 25s | ok | 6357 | 4 | 4 |  |
