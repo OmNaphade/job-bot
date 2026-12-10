@@ -17,9 +17,9 @@ permissions:
 
 # A repository secret avoids the approval hold that applies to PR workflows
 # triggered by pull requests created with GITHUB_TOKEN. GITHUB_TOKEN remains a
-# fallback when SYNC_PR_TOKEN is not configured.
+# fallback when SYNC_TOKEN is not configured.
 env:
-  GH_TOKEN: ${{ secrets.SYNC_PR_TOKEN || github.token }}
+  GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
 
 jobs:
   sync:
@@ -31,7 +31,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.SYNC_PR_TOKEN || github.token }}
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
 
       - name: Prepare a PR containing only runs.md
         id: prepare
