@@ -80,3 +80,4 @@ jobs:
           else
             echo "Updated existing run-log PR #$existing_pr."
           fi
+          gh pr merge "$branch" --auto --merge
