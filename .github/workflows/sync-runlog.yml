@@ -12,6 +12,7 @@ concurrency:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   sync:
@@ -25,10 +26,12 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.SYNC_TOKEN }}
 
-      - name: Sync runs.md from state to main
+      - name: Prepare run-log update
+        id: sync
         run: |
           set -euo pipefail
           trap 'echo "Run-log sync failed at line $LINENO."' ERR
+          echo "changed=false" >> "$GITHUB_OUTPUT"
 
           if ! git fetch origin state; then
             echo "No state branch exists yet; nothing to sync."
@@ -57,4 +60,23 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: sync run log"
           test "$(git diff origin/main...HEAD --name-only)" = "runs.md"
-          git push origin HEAD:main
+          git push --force origin HEAD:automation/run-log-sync
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update pull request
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          branch="automation/run-log-sync"
+          existing_pr=$(gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$existing_pr" ]; then
+            gh pr create \
+              --base main \
+              --head "$branch" \
+              --title "chore: sync run log" \
+              --body "Automated update of runs.md from the state branch."
+          else
+            echo "Updated existing run-log PR #$existing_pr."
+          fi
