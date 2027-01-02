@@ -2,7 +2,6 @@
 
 | Time | Run | Took | Result | Fetched | New | Sent | Problems |
 | --- | --- | ---: | --- | ---: | ---: | ---: | --- |
-| 2026-10-14 17:25 IST | [#16](https://github.com/OmNaphade/job-bot/actions/runs/38559559372) | 227s | ok | 6222 | 5 | 5 |  |
 | 2026-10-14 19:24 IST | [#17](https://github.com/OmNaphade/job-bot/actions/runs/38575381602) | 158s | ok | 6243 | 6 | 6 |  |
 | 2026-10-14 21:26 IST | [#18](https://github.com/OmNaphade/job-bot/actions/runs/38593399372) | 102s | ok | 6161 | 4 | 4 |  |
 | 2026-10-14 23:23 IST | [#19](https://github.com/OmNaphade/job-bot/actions/runs/38610271612) | 107s | ok | 6256 | 9 | 9 |  |
@@ -302,3 +301,4 @@
 | 2027-01-01 19:30 IST | [#312](https://github.com/OmNaphade/job-bot/actions/runs/53148396113) | 138s | ok | 6013 | 1 | 1 |  |
 | 2027-01-02 03:20 IST | [#313](https://github.com/OmNaphade/job-bot/actions/runs/53204910582) | 0s | quiet hours, skipped | | | | |
 | 2027-01-02 09:14 IST | [#314](https://github.com/OmNaphade/job-bot/actions/runs/53243592950) | 101s | ok, with problems | 5968 | 8 | 8 | failed: linkedin |
+| 2027-01-02 16:29 IST | [#315](https://github.com/OmNaphade/job-bot/actions/runs/53287269982) | 352s | ok, with problems | 5760 | 4 | 4 | failed: foundit |
